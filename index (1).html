@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Тест по английскому</title>
+<style>
+  :root{
+    --bg:#f5f7fb; --card:#fff; --text:#1f2937; --muted:#6b7280;
+    --accent:#4f46e5; --accent-soft:#eef2ff; --line:#e5e7eb; --ok:#16a34a; --warn:#d97706; --bad:#dc2626;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);line-height:1.45}
+  .wrap{max-width:640px;margin:0 auto;padding:16px}
+  .card{background:var(--card);border-radius:16px;padding:22px;box-shadow:0 2px 12px rgba(0,0,0,.06)}
+  h1{font-size:1.6rem;margin:0 0 14px}
+  h2{font-size:1.15rem;margin:22px 0 8px}
+  p{margin:8px 0}
+  .muted{color:var(--muted);font-size:.95rem}
+  button{font:inherit;cursor:pointer;border:0;border-radius:12px;padding:12px 18px}
+  .primary{background:var(--accent);color:#fff;font-weight:600}
+  .primary:disabled{opacity:.4;cursor:not-allowed}
+  .ghost{background:var(--accent-soft);color:var(--accent);font-weight:600}
+  input[type=text]{font:inherit;width:100%;padding:12px;border:2px solid var(--line);border-radius:12px;margin:8px 0 14px}
+  input[type=text]:focus{outline:none;border-color:var(--accent)}
+  label{display:block;font-weight:600}
+  .progress{height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin-bottom:6px}
+  .progress div{height:100%;background:var(--accent);transition:width .3s}
+  .counter{font-size:.9rem;color:var(--muted);margin-bottom:14px}
+  .qtext{font-size:1.25rem;font-weight:600;margin:8px 0 16px}
+  .hint{font-size:.9rem;color:var(--muted);margin-bottom:6px}
+  .opts{display:grid;gap:10px}
+  .opt{background:#fff;border:2px solid var(--line);text-align:left;padding:14px;border-radius:12px;font-size:1.05rem}
+  .opt:hover:not(:disabled){border-color:var(--accent)}
+  .opt.sel{border-color:var(--accent);background:var(--accent-soft)}
+  .area{min-height:54px;border:2px dashed var(--line);border-radius:12px;padding:8px;display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+  .pool{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+  .chip{background:var(--accent-soft);color:var(--accent);font-weight:600;padding:9px 14px;border-radius:10px}
+  .chip.used{opacity:.25;pointer-events:none}
+  .praise{min-height:30px;margin-top:14px;font-weight:600;color:var(--ok);text-align:center}
+  .big{font-size:2.4rem;font-weight:800;margin:0}
+  .level{display:inline-block;background:var(--accent-soft);color:var(--accent);font-weight:700;padding:6px 12px;border-radius:99px;margin:6px 0}
+  .row{display:flex;align-items:center;gap:10px;margin:8px 0;font-size:.95rem}
+  .row .name{flex:0 0 48%}
+  .bar{flex:1;height:10px;background:var(--line);border-radius:99px;overflow:hidden}
+  .bar i{display:block;height:100%}
+  .pct{width:44px;text-align:right;font-variant-numeric:tabular-nums}
+  .actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+  .status{font-size:.9rem;color:var(--muted);margin-top:10px}
+  textarea{width:100%;height:110px;font-family:ui-monospace,Consolas,monospace;font-size:.8rem;padding:10px;border:2px solid var(--line);border-radius:12px;resize:vertical;word-break:break-all}
+  .hidden{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- Стартовый экран -->
+  <div id="start" class="card">
+    <h1>Тест по английскому</h1>
+    <label for="uname">Введите имя:</label>
+    <input type="text" id="uname" autocomplete="off">
+    <button class="primary" id="startBtn">Начать тест</button>
+  </div>
+
+  <!-- Вопросы -->
+  <div id="quiz" class="card hidden">
+    <div class="progress"><div id="pbar"></div></div>
+    <div class="counter" id="counter"></div>
+    <div class="hint" id="qhint"></div>
+    <div class="qtext" id="qtext"></div>
+    <div id="qbody"></div>
+    <div class="praise" id="praise"></div>
+  </div>
+
+  <!-- Результат -->
+  <div id="result" class="card hidden">
+    <h1>Готово!</h1>
+    <p class="big" id="score"></p>
+    <div class="level" id="level"></div>
+    <p class="muted" id="levelNote"></p>
+
+    <h2>Разбор по темам</h2>
+    <div id="topics"></div>
+
+    <h2>Код результата</h2>
+    <p class="muted">Скопируй этот код и отправь тому, кто просил пройти тест.</p>
+    <textarea id="code" readonly></textarea>
+    <div class="actions">
+      <button class="primary" id="copyBtn">Скопировать код</button>
+      <button class="ghost" id="dlTxt">Скачать .txt</button>
+      <button class="ghost hidden" id="mailBtn">Отправить на почту</button>
+    </div>
+    <div class="status" id="status"></div>
+    <div class="actions">
+      <button class="ghost" id="again">Пройти заново</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+/* ========= НАСТРОЙКИ =========
+   OWNER_EMAIL   — адрес, на который откроется письмо с кодом (кнопка «Отправить на почту»).
+   FORM_ENDPOINT — адрес формы (например, Formspree: https://formspree.io/f/xxxxxxx).
+                   Если заполнено, код уходит на почту автоматически, когда тест закончен.
+*/
+const OWNER_EMAIL = "";
+const FORM_ENDPOINT = "";
+
+/* ========= ВОПРОСЫ =========
+   mc    — выбор ответа (первый вариант в списке — правильный, на экране они перемешиваются)
+   order — собрать предложение из слов (a — строка или список допустимых вариантов)
+   type  — ввести слово самому
+   tr:true — задание на перевод
+   ВАЖНО: порядок вопросов = их номера в коде результата. Если менять порядок, код не расшифровать.
+*/
+const TOPICS = {
+  intro:"Знакомство",
+  this:"This / These / There is / There are",
+  art:"Артикли a / an / the",
+  some:"Some / any",
+  much:"Much / many / a lot of",
+  yet:"Yet / already",
+  ps:"Present Simple",
+  pc:"Present Continuous",
+  past:"Past Simple / Past Continuous",
+  fut:"Future Simple",
+  ask:"Вопросы",
+  daily:"Бытовые ситуации",
+  turn:"Очередь",
+  irr:"Неправильные глаголы"
+};
+
+const QUESTIONS = [
+ /* 1 */ {t:"intro",type:"type",q:"I ___ a student. I'm from Russia.",hint:"Впиши форму глагола be",a:["am","'m"]},
+ /* 2 */ {t:"intro",type:"mc",tr:true,q:"«Я из Сибири.»",o:["I'm from Siberia.","I'm from the Siberia.","I from Siberia.","I'm at Siberia."]},
+
+ /* 3 */ {t:"this",type:"order",q:"Собери предложение",words:["There","is","one","more","ball"],a:"There is one more ball"},
+ /* 4 */ {t:"this",type:"mc",q:"Look at ___ cubes over there!",o:["those","that","this","it"]},
+
+ /* 5 */ {t:"art",type:"mc",q:"My brother is ___ engineer.",o:["an","a","the","some"]},
+ /* 6 */ {t:"art",type:"mc",q:"I need ___ hour to finish.",o:["an","a","the","some"]},
+ /* 7 */ {t:"art",type:"mc",q:"We played with a ball. Then we lost ___ ball.",o:["the","a","an","some"]},
+ /* 8 */ {t:"art",type:"order",q:"Собери предложение",words:["Close","the","door","please"],a:["Close the door please","Please close the door"]},
+
+ /* 9 */ {t:"some",type:"mc",q:"Would you like ___ tea?",o:["some","any","a","an"]},
+ /* 10 */ {t:"some",type:"mc",q:"There isn't ___ milk in the fridge.",o:["any","some","a","an"]},
+ /* 11 */ {t:"some",type:"mc",q:"Do you have ___ brothers or sisters?",o:["any","some","a","an"]},
+ /* 12 */ {t:"some",type:"order",q:"Собери предложение",words:["I","don't","have","any","news","now"],a:"I don't have any news now"},
+
+ /* 13 */ {t:"much",type:"mc",q:"How ___ water do you drink?",o:["much","many","a few","a lot"]},
+ /* 14 */ {t:"much",type:"mc",q:"She has ___ friends.",o:["a lot of","much","a little","any"]},
+ /* 15 */ {t:"much",type:"mc",tr:true,q:"«У меня не так много денег.»",o:["I don't have much money.","I don't have many money.","I don't have a lot money.","I have not much of money."]},
+
+ /* 16 */ {t:"yet",type:"mc",q:"I haven't seen him ___.",o:["yet","already","ago","now"]},
+ /* 17 */ {t:"yet",type:"mc",q:"I have ___ eaten, so I'm not hungry.",o:["already","yet","ago","any"]},
+ /* 18 */ {t:"yet",type:"type",q:"I haven't found the ball ___.",hint:"Впиши одно слово",a:["yet"]},
+
+ /* 19 */ {t:"ps",type:"mc",q:"Does she ___ tea with milk?",o:["like","likes","liking","liked"]},
+ /* 20 */ {t:"ps",type:"mc",q:"My brother ___ in a big city.",o:["lives","live","is live","living"]},
+ /* 21 */ {t:"ps",type:"type",q:"She ___ a red car.",hint:"Впиши нужную форму глагола have",a:["has"]},
+
+ /* 22 */ {t:"pc",type:"mc",q:"Be quiet! The baby ___ now.",o:["is sleeping","sleeps","sleep","sleeped"]},
+ /* 23 */ {t:"pc",type:"order",q:"Собери предложение",words:["The","children","are","building","a","tower"],a:"The children are building a tower"},
+
+ /* 24 */ {t:"past",type:"mc",q:"When I came, he ___ for me.",o:["was waiting","waited","is waiting","waits"]},
+ /* 25 */ {t:"past",type:"mc",q:"___ you play with cars last time?",o:["Did","Do","Were","Have"]},
+ /* 26 */ {t:"past",type:"order",q:"Собери предложение",words:["We","were","playing","with","cars","last","time"],a:["We were playing with cars last time","Last time we were playing with cars"]},
+
+ /* 27 */ {t:"fut",type:"mc",q:"Wait! I ___ you with the bag.",o:["will help","help","helped","am help"]},
+ /* 28 */ {t:"fut",type:"order",q:"Собери предложение",words:["Tomorrow","I","will","make","a","firework"],a:["Tomorrow I will make a firework","I will make a firework tomorrow"]},
+
+ /* 29 */ {t:"ask",type:"order",q:"Собери вопрос",words:["Can","you","throw","up","a","basket"],a:"Can you throw up a basket"},
+ /* 30 */ {t:"ask",type:"order",q:"Собери вопрос",words:["What","game","do","you","want","to","play"],a:"What game do you want to play"},
+ /* 31 */ {t:"ask",type:"mc",q:"___ is your birthday? — In May.",o:["When","What","Where","Who"]},
+
+ /* 32 */ {t:"daily",type:"mc",q:"— How do I get to the station? — ___ straight, then turn left.",o:["Go","Goes","Going","Went"]},
+ /* 33 */ {t:"daily",type:"mc",q:"— What would you like? — ___ a coffee, please.",o:["I'd like","I like","I'm like","Me like"]},
+
+ /* 34 */ {t:"turn",type:"order",q:"Собери предложение",words:["It's","my","turn","now"],a:"It's my turn now"},
+ /* 35 */ {t:"turn",type:"mc",tr:true,q:"«Теперь твоя очередь.»",o:["It's your turn now.","It's you turn now.","Your turn is now next.","It's yours turn now."]},
+
+ /* 36 */ {t:"irr",type:"type",q:"Yesterday I ___ a new phone.",hint:"Впиши глагол buy в нужной форме",a:["bought"]},
+ /* 37 */ {t:"irr",type:"mc",q:"He ___ his keys yesterday.",o:["lost","lose","losed","lossed"]},
+ /* 38 */ {t:"irr",type:"mc",q:"write – wrote – ___",o:["written","writed","wrote","writen"]},
+ /* 39 */ {t:"irr",type:"mc",q:"I have ___ this book before.",o:["read","readed","red","reading"]},
+ /* 40 */ {t:"irr",type:"mc",q:"She has already ___ home.",o:["gone","went","go","goed"]},
+ /* 41 */ {t:"irr",type:"mc",q:"He ___ me a gift yesterday.",o:["gave","given","gived","give"]},
+ /* 42 */ {t:"irr",type:"mc",q:"I have never ___ this film.",o:["seen","saw","see","seed"]},
+ /* 43 */ {t:"irr",type:"mc",q:"Yesterday I ___ Salah. He was happy.",o:["saw","seen","see","sawed"]},
+ /* 44 */ {t:"irr",type:"order",q:"Собери предложение",words:["She","wrote","me","a","letter","yesterday"],a:["She wrote me a letter yesterday","Yesterday she wrote me a letter"]},
+ /* 45 */ {t:"irr",type:"order",q:"Собери предложение",words:["I","have","never","broken","a","window"],a:"I have never broken a window"},
+ /* 46 */ {t:"irr",type:"mc",q:"We ___ the answer, so we told her.",o:["knew","know","known","knowed"]},
+ /* 47 */ {t:"irr",type:"mc",q:"He ___ me a story last night.",o:["told","telled","tell","tolded"]},
+ /* 48 */ {t:"irr",type:"mc",q:"I have ___ all my money.",o:["spent","spend","spended","spenden"]},
+ /* 49 */ {t:"irr",type:"mc",tr:true,q:"«Я потерял мяч и не могу его найти.»",o:["I lost the ball and I can't find it.","I have lose the ball and I can't find it.","I losed the ball and I don't can find it.","I lost the ball and I can't to find it."]},
+ /* 50 */ {t:"irr",type:"mc",q:"think – thought – ___",o:["thought","thinked","though","thoughten"]}
+];
+
+const PRAISE = [
+  "Great! — Отлично!","Good job! — Хорошая работа!","Well done! — Молодец!",
+  "Nice work! — Отличная работа!","Way to go! — Так держать!","Awesome! — Круто!",
+  "Amazing! — Потрясающе!","Brilliant! — Блестяще!","Fantastic! — Великолепно!",
+  "Excellent work! — Превосходная работа!","You're a star! — Ты просто супер!"
+];
+
+/* ========= ЛОГИКА ========= */
+const $ = id => document.getElementById(id);
+let idx = 0, results = [], userName = "", lastCode = "", locked = false;
+
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function norm(s){return s.toLowerCase().replace(/[’`]/g,"'").replace(/[.?!,]+$/,"").replace(/\s+/g," ").trim();}
+function show(id){["start","quiz","result"].forEach(x=>$(x).classList.toggle("hidden",x!==id));window.scrollTo(0,0);}
+
+$("startBtn").onclick = () => {
+  userName = $("uname").value.trim();
+  idx = 0; results = [];
+  show("quiz"); render();
+};
+$("uname").onkeydown = e => { if(e.key==="Enter") $("startBtn").click(); };
+$("again").onclick = () => { $("uname").value = userName; show("start"); };
+
+function render(){
+  locked = false;
+  const q = QUESTIONS[idx];
+  $("pbar").style.width = (idx/QUESTIONS.length*100)+"%";
+  $("counter").textContent = "Вопрос "+(idx+1)+" из "+QUESTIONS.length;
+  $("praise").textContent = "";
+  $("qhint").textContent = q.tr ? "Выбери правильный перевод" : (q.hint || (q.type==="mc" ? "Выбери правильный ответ" : ""));
+  $("qtext").textContent = q.q;
+  const body = $("qbody"); body.innerHTML = "";
+
+  if(q.type==="mc"){
+    const box = document.createElement("div"); box.className="opts";
+    shuffle(q.o).forEach(text=>{
+      const b = document.createElement("button"); b.className="opt"; b.textContent=text;
+      b.onclick = () => { if(locked) return; b.classList.add("sel"); finish(text, text===q.o[0]); };
+      box.appendChild(b);
+    });
+    body.appendChild(box);
+  }
+
+  if(q.type==="type"){
+    const inp = document.createElement("input"); inp.type="text"; inp.autocomplete="off"; inp.autocapitalize="off"; inp.spellcheck=false;
+    const btn = document.createElement("button"); btn.className="primary"; btn.textContent="Ответить"; btn.disabled=true;
+    inp.oninput = () => btn.disabled = !inp.value.trim();
+    const go = () => { if(locked||!inp.value.trim()) return; finish(inp.value.trim(), q.a.includes(norm(inp.value))); };
+    btn.onclick = go; inp.onkeydown = e => { if(e.key==="Enter") go(); };
+    body.append(inp, btn); setTimeout(()=>inp.focus(),50);
+  }
+
+  if(q.type==="order"){
+    const accept = (Array.isArray(q.a) ? q.a : [q.a]).map(norm);
+    const area = document.createElement("div"); area.className="area";
+    const pool = document.createElement("div"); pool.className="pool";
+    const btn = document.createElement("button"); btn.className="primary"; btn.textContent="Ответить"; btn.disabled=true;
+    const chosen = [];
+    const refresh = () => { btn.disabled = chosen.length===0; };
+    shuffle(q.words.map((w,i)=>({w,i}))).forEach(item=>{
+      const c = document.createElement("button"); c.className="chip"; c.textContent=item.w;
+      c.onclick = () => {
+        if(locked) return;
+        c.classList.add("used");
+        const a = document.createElement("button"); a.className="chip"; a.textContent=item.w;
+        a.onclick = () => { if(locked) return; area.removeChild(a); c.classList.remove("used"); chosen.splice(chosen.indexOf(item),1); refresh(); };
+        area.appendChild(a); chosen.push(item); refresh();
+      };
+      pool.appendChild(c);
+    });
+    btn.onclick = () => { if(locked||!chosen.length) return; const v = chosen.map(x=>x.w).join(" "); finish(v, accept.includes(norm(v))); };
+    body.append(area, pool, btn);
+  }
+}
+
+function finish(answer, ok){
+  locked = true;
+  const q = QUESTIONS[idx];
+  results.push({n:idx+1, topic:q.t, answer, ok});
+  // одинаковая реакция на любой ответ: без «верно/неверно», чтобы не раздражало
+  $("praise").textContent = PRAISE[Math.floor(Math.random()*PRAISE.length)];
+  document.querySelectorAll("#qbody button, #qbody input").forEach(el=>el.disabled=true);
+  setTimeout(()=>{ idx++; idx<QUESTIONS.length ? render() : showResult(); }, 850);
+}
+
+function levelFor(p){
+  if(p<40) return ["Начальный A1 (базу стоит повторить)","Основные конструкции пока даются с трудом. Начни с тем, которые отмечены красным ниже."];
+  if(p<65) return ["A1","Базовый уровень есть, но часть тем ещё нестабильна. Подтяни слабые темы из списка ниже."];
+  if(p<85) return ["Уверенный A1","Большинство тем освоено. Осталось закрепить отдельные пробелы."];
+  return ["A1 освоен, можно двигаться к A2","Очень хороший результат. Можно переходить к материалу уровня A2."];
+}
+
+function summarize(){
+  const by = {};
+  results.forEach(r=>{ (by[r.topic]=by[r.topic]||{ok:0,total:0}); by[r.topic].total++; if(r.ok) by[r.topic].ok++; });
+  const total = results.length, ok = results.filter(r=>r.ok).length;
+  const pct = Math.round(ok/total*100);
+  const topics = Object.keys(by).map(k=>({key:k,name:TOPICS[k],ok:by[k].ok,total:by[k].total,pct:Math.round(by[k].ok/by[k].total*100)}));
+  return {total,ok,pct,topics,level:levelFor(pct)};
+}
+
+function colorFor(p){ return p>=75 ? "var(--ok)" : p>=50 ? "var(--warn)" : "var(--bad)"; }
+
+/* Код результата:  "ET2-" + base64( v2|имя|дата|баллы|строка 1/0 по вопросам|n:ответ;n:ответ ) */
+function buildCode(s){
+  const d = new Date();
+  const date = d.getFullYear()+("0"+(d.getMonth()+1)).slice(-2)+("0"+d.getDate()).slice(-2);
+  const clean = x => String(x).replace(/[|;:]/g,"");
+  const bits = results.map(r=>r.ok?"1":"0").join("");
+  const wrong = results.filter(r=>!r.ok).map(r=>r.n+":"+clean(r.answer)).join(";");
+  const payload = ["v2", clean(userName||"-"), date, s.ok+"/"+s.total, bits, wrong].join("|");
+  const b64 = btoa(unescape(encodeURIComponent(payload)));
+  return "ET2-"+b64;
+}
+
+function showResult(){
+  $("pbar").style.width="100%";
+  const s = summarize();
+  $("score").textContent = s.ok+" из "+s.total+" ("+s.pct+"%)";
+  $("level").textContent = s.level[0];
+  $("levelNote").textContent = s.level[1];
+  const box = $("topics"); box.innerHTML="";
+  s.topics.slice().sort((a,b)=>a.pct-b.pct).forEach(t=>{
+    const r = document.createElement("div"); r.className="row";
+    r.innerHTML = '<div class="name"></div><div class="bar"><i></i></div><div class="pct"></div>';
+    r.querySelector(".name").textContent = t.name+" ("+t.ok+"/"+t.total+")";
+    const i = r.querySelector("i"); i.style.width=t.pct+"%"; i.style.background=colorFor(t.pct);
+    r.querySelector(".pct").textContent = t.pct+"%";
+    box.appendChild(r);
+  });
+  lastCode = buildCode(s);
+  $("code").value = lastCode;
+  show("result");
+  autoSend(s);
+}
+
+function download(name, content, mime){
+  const blob = new Blob([content],{type:mime+";charset=utf-8"});
+  const a = document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+
+$("dlTxt").onclick = () => download("english-test-code-"+new Date().toISOString().slice(0,10)+".txt", lastCode, "text/plain");
+$("copyBtn").onclick = async () => {
+  try{ await navigator.clipboard.writeText(lastCode); $("status").textContent="Код скопирован."; }
+  catch(e){ $("code").select(); $("status").textContent="Выдели код и скопируй вручную."; }
+};
+$("code").onclick = () => $("code").select();
+
+if(OWNER_EMAIL){
+  $("mailBtn").classList.remove("hidden");
+  $("mailBtn").onclick = () => {
+    location.href = "mailto:"+OWNER_EMAIL+"?subject="+encodeURIComponent("English test result")+"&body="+encodeURIComponent(lastCode);
+  };
+}
+
+async function autoSend(s){
+  if(!FORM_ENDPOINT) return;
+  $("status").textContent = "Отправляю результат...";
+  try{
+    const r = await fetch(FORM_ENDPOINT,{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},
+      body:JSON.stringify({name:userName||"не указано",subject:"English test: "+s.pct+"%",message:lastCode})});
+    $("status").textContent = r.ok ? "Результат отправлен." : "Не удалось отправить автоматически. Скопируй код.";
+  }catch(e){ $("status").textContent = "Не удалось отправить автоматически. Скопируй код."; }
+}
+</script>
+</body>
+</html>
